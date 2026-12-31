@@ -1,0 +1,82 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "runpod": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "RunPod Ollama",
+      "options": {
+        "baseURL": "http://127.0.0.1:18186/v1",
+        "apiKey": "{env:LOCAL_PROXY_KEY}",
+        "timeout": 720000
+      },
+      "models": {
+        "heretic": {
+          "name": "Qwen4 Heretic v3 64K",
+          "limit": {
+            "context": 65536,
+            "output": 8192
+          },
+          "tool_call": true
+        },
+        "heretic-16k": {
+          "name": "Qwen4 Heretic v3 16K",
+          "limit": {
+            "context": 16384,
+            "output": 8192
+          },
+          "tool_call": true
+        },
+        "heretic-32k": {
+          "name": "Qwen4 Heretic v3 32K",
+          "limit": {
+            "context": 32768,
+            "output": 8192
+          },
+          "tool_call": true
+        },
+        "heretic-48k": {
+          "name": "Qwen4 Heretic v3 48K",
+          "limit": {
+            "context": 49152,
+            "output": 8192
+          },
+          "tool_call": true
+        },
+        "heretic-96k": {
+          "name": "Qwen4 Heretic v3 96K",
+          "limit": {
+            "context": 98304,
+            "output": 8192
+          },
+          "tool_call": true
+        },
+        "heretic-128k": {
+          "name": "Qwen4 Heretic v3 128K",
+          "limit": {
+            "context": 131072,
+            "output": 8192
+          },
+          "tool_call": true
+        },
+        "heretic-192k": {
+          "name": "Qwen4 Heretic v3 192K",
+          "limit": {
+            "context": 196608,
+            "output": 8192
+          },
+          "tool_call": true
+        },
+        "heretic-256k": {
+          "name": "Qwen4 Heretic v3 256K",
+          "limit": {
+            "context": 262144,
+            "output": 8192
+          },
+          "tool_call": true
+        }
+      }
+    }
+  },
+  "model": "runpod/heretic",
+  "small_model": "runpod/heretic"
+}

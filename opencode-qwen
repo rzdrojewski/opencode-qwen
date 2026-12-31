@@ -1,0 +1,68 @@
+#!/bin/bash
+set -eu
+service='OpenCode-Qwen-Pod'
+account='runpod'
+if [[ "${1:-}" == --status-pod || "${1:-}" == --list-gpus ]]; then
+  exec node --input-type=module -e '
+    import {pathToFileURL} from "node:url"
+    const {client,candidates,describe}=await import(pathToFileURL(process.argv[1]))
+    try {
+      if(process.argv[2]==="--list-gpus"){
+        const rows=candidates(await client().catalog()).map(describe)
+        console.log(rows.join("\n")||"Aucun GPU éligible.")
+        process.exit(0)
+      }
+      const pods=await client().list()
+      if(!pods.length)console.log("Aucun Pod Qwen actif.")
+      for(const state of pods)
+      console.log("Pod "+state.id+" — "+state.status)
+    } catch(e) { console.error(e.message); process.exitCode=1 }
+  ' "$(dirname "$0")/pod.mjs" "$1"
+fi
+if [[ "${1:-}" == --setup-pod ]]; then
+  service='OpenCode-Qwen-Pod'
+  set -- --setup
+fi
+if [[ "${1:-}" == --pod ]]; then
+  if [[ $# == 1 || ${2:-} == --ctx || ${2:-} == --context ]]; then
+    export QWEN_AUTO_POD=1
+    shift
+  elif [[ ! ${2:-} =~ ^[0-9.]+$ || ! ${3:-} =~ ^[0-9]+$ ]]; then
+    echo "Usage : opencode-qwen --pod [IP PORT] [--ctx 64K]" >&2
+    exit 2
+  else
+    export QWEN_POD_IP="$2" QWEN_POD_PORT="$3"
+    shift 3
+  fi
+fi
+if [[ -z "${QWEN_POD_IP:-}" ]]; then export QWEN_AUTO_POD=1; fi
+case "${1:-}" in
+  --setup)
+    echo "Colle ta clé RunPod à l’invite masquée du trousseau, puis confirme-la si demandé."
+    /usr/bin/security add-generic-password -s "$service" -a "$account" -T "" -U -w
+    /usr/bin/security find-generic-password -s "$service" -a "$account" >/dev/null
+    echo "Entrée du trousseau enregistrée. Aucun appel à RunPod."
+    ;;
+  --status)
+    if /usr/bin/security find-generic-password -s "$service" -a "$account" >/dev/null 2>&1; then
+      echo "Entrée présente dans le trousseau. Validité de la clé non testée."
+    else
+      echo "Entrée absente ou inaccessible."
+      exit 1
+    fi
+    ;;
+  --context|--ctx)
+    if [ "$#" -ne 2 ] || [ -z "$2" ]; then echo "Usage : opencode-qwen --context 128K" >&2; exit 2; fi
+    export QWEN_CONTEXT="$2"
+    exec node "$(dirname "$0")/bridge.mjs"
+    ;;
+  --help|-h)
+    echo "opencode-qwen [--pod] [--context 16K|32K|48K|64K|96K|128K|192K|256K] [défaut Pod automatique, 64K]"
+    echo "opencode-qwen --pod [IP PORT] [--ctx 64K]"
+    echo "opencode-qwen --setup | --setup-pod | --list-gpus | --status-pod | --status"
+    ;;
+  '')
+    exec node "$(dirname "$0")/bridge.mjs"
+    ;;
+  *) echo "Usage : opencode-qwen [--context 128K | --setup | --setup-pod | --list-gpus | --status-pod | --status | --help]" >&2; exit 2 ;;
+esac
